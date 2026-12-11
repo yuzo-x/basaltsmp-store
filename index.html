@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BasaltSMP Store</title>
+<meta name="description" content="BasaltSMP store: Basalt+ membership (monthly or lifetime) and crate keys. Payment by PayPal.">
+<style>
+  :root {
+    --bg: #0e0e0e;
+    --card: #181818;
+    --line: #262626;
+    --text: #f0f0f0;
+    --muted: #8a8a8a;
+    --pill: #222222;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  .hero { padding: 72px 0 40px; text-align: center; }
+  .hero .mark {
+    width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px;
+    background: linear-gradient(135deg, #3a3a3a, #111); border: 1px solid #333;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px;
+  }
+  .hero h1 { font-size: 34px; font-weight: 700; margin: 0 0 8px; }
+  .hero .addr {
+    display: inline-block; margin-top: 8px; color: var(--muted);
+    font-family: ui-monospace, Consolas, monospace; font-size: 14px;
+  }
+
+  .head { display: flex; justify-content: space-between; align-items: baseline; margin: 44px 0 14px; }
+  .head h2 { font-size: 20px; font-weight: 600; margin: 0; }
+  .head p { color: var(--muted); font-size: 13px; margin: 0; }
+
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 22px; display: flex; flex-direction: column;
+  }
+  .card h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  .card .kind { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+  .card ul { list-style: none; padding: 0; margin: 0 0 20px; color: var(--muted); font-size: 14px; flex: 1; }
+  .card li { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
+  .card li b { color: var(--text); font-weight: 600; }
+  .pill {
+    display: block; width: 100%; cursor: pointer; font-family: inherit;
+    background: var(--pill); color: var(--text); border: 1px solid #333; border-radius: 12px;
+    padding: 12px; font-size: 15px; font-weight: 600; text-align: center;
+  }
+  .pill:hover { border-color: #666; }
+  .pill small { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 4px; }
+
+  .note { margin: 18px 0 0; color: var(--muted); font-size: 13px; text-align: center; }
+  footer {
+    margin-top: 72px; padding: 26px 0; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 12px; text-align: center;
+  }
+
+  /* Checkout dialog */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+    display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10;
+  }
+  .overlay.open { display: flex; }
+  .dialog {
+    width: 100%; max-width: 400px; background: var(--card);
+    border: 1px solid #2c2c2c; border-radius: 16px; padding: 26px;
+  }
+  .dialog h3 { margin: 0 0 4px; font-size: 19px; }
+  .dialog .desc { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin: 12px 0; font-size: 14px; }
+  .row .label { color: var(--muted); }
+  .qty { display: flex; align-items: center; gap: 10px; }
+  .qty button {
+    width: 34px; height: 34px; border-radius: 8px; border: 1px solid #2c2c2c;
+    background: transparent; color: var(--text); font-size: 18px; cursor: pointer;
+  }
+  .qty button:disabled { opacity: 0.35; cursor: default; }
+  .qty span { min-width: 28px; text-align: center; font-weight: 600; }
+  .total {
+    margin: 18px 0; padding: 14px 0 0; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .total strong { font-size: 24px; }
+  .delivery {
+    background: #0b0b0b; border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; color: var(--muted); font-size: 13px; margin-bottom: 18px;
+  }
+  .delivery b { color: var(--text); font-weight: 600; }
+  .pay {
+    display: block; text-align: center; text-decoration: none;
+    background: #ffc439; color: #000; font-weight: 700; padding: 12px; border-radius: 12px;
+  }
+  .pay:hover { background: #ffd35c; }
+  .cancel {
+    width: 100%; margin-top: 10px; background: transparent; border: 0;
+    color: var(--muted); font-family: inherit; font-size: 13px; cursor: pointer; padding: 8px;
+  }
+  .cancel:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="mark">B</div>
+    <h1>BasaltSMP Store</h1>
+    <div class="addr">play.basaltsmp.example</div>
+  </section>
+
+  <section id="ranks">
+    <div class="head">
+      <h2>Basalt+</h2>
+      <p>Pick monthly or lifetime</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>Basalt+ Monthly</h3>
+        <p class="kind">Renews every 30 days</p>
+        <ul>
+          <li>Homes <b>5 instead of 3</b></li>
+          <li>No cooldown on /home, /spawn, /rtp</li>
+          <li>1.2× payout on /sell</li>
+          <li>+ tag in tab list and chat</li>
+          <li>Hide your name</li>
+          <li>/ec ender chest anywhere</li>
+        </ul>
+        <button class="pill" data-item="basalt-plus-monthly">€3.50<small>/ month</small></button>
+      </div>
+      <div class="card">
+        <h3>Basalt+ Lifetime</h3>
+        <p class="kind">Pay once, keep it forever</p>
+        <ul>
+          <li>Everything in Monthly</li>
+          <li>No renewal</li>
+          <li>Never expires</li>
+        </ul>
+        <button class="pill" data-item="basalt-plus-lifetime">€15.00<small>one time</small></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="keys">
+    <div class="head">
+      <h2>Crate Keys</h2>
+      <p>One key opens one crate in game</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>Amethyst Key</h3>
+        <p class="kind">Amethyst crate</p>
+        <button class="pill" data-item="amethyst-key">€0.50<small>/ key</small></button>
+      </div>
+      <div class="card">
+        <h3>PvP Key</h3>
+        <p class="kind">PvP crate</p>
+        <button class="pill" data-item="pvp-key">€0.25<small>/ key</small></button>
+      </div>
+      <div class="card">
+        <h3>Investment Key</h3>
+        <p class="kind">Investment crate</p>
+        <button class="pill" data-item="investment-key">€1.50<small>/ key</small></button>
+      </div>
+      <div class="card">
+        <h3>Spawner Key</h3>
+        <p class="kind">Spawner crate</p>
+        <button class="pill" data-item="spawner-key">€1.00<small>/ key</small></button>
+      </div>
+    </div>
+    <p class="note">Common Crate Keys are free: you get one every 30 minutes while online.</p>
+  </section>
+</main>
+
+<footer>
+  BasaltSMP · Not affiliated with Mojang or Microsoft · Payment: PayPal only · Delivery within 10 minutes
+</footer>
+
+<div class="overlay" id="checkout" role="dialog" aria-modal="true" aria-labelledby="co-title">
+  <div class="dialog">
+    <h3 id="co-title"></h3>
+    <p class="desc" id="co-desc"></p>
+    <div class="row">
+      <span class="label">Price each</span>
+      <span id="co-unit"></span>
+    </div>
+    <div class="row" id="co-qty-row">
+      <span class="label">Quantity</span>
+      <div class="qty">
+        <button type="button" id="co-minus" aria-label="Less">−</button>
+        <span id="co-count">1</span>
+        <button type="button" id="co-plus" aria-label="More">+</button>
+      </div>
+    </div>
+    <div class="total">
+      <span class="label">Total</span>
+      <strong id="co-total"></strong>
+    </div>
+    <div class="delivery">
+      <b>Delivery:</b> your item(s) arrive in game within <b>10 minutes</b> after payment. If it takes longer, you get <b>1 free key of the same type</b> for every full 10 minutes late.
+    </div>
+    <a class="pay" id="co-pay" href="#" target="_blank" rel="noopener">Pay with PayPal</a>
+    <button class="cancel" id="co-cancel" type="button">Cancel</button>
+  </div>
+</div>
+
+<script>
+  // Prices in euro. Payments go to the PayPal merchant ID below; each checkout sends the exact total.
+  const PAYPAL_BUSINESS = "WB73J5WSHX2GA";
+  const ITEMS = {
+    "basalt-plus-monthly":  { name: "Basalt+ Monthly",  desc: "30 days of Basalt+ membership.", price: 3.50, max: 1 },
+    "basalt-plus-lifetime": { name: "Basalt+ Lifetime", desc: "Basalt+ membership, no renewal.", price: 15.00, max: 1 },
+    "amethyst-key":         { name: "Amethyst Key",     desc: "One key for the Amethyst crate.", price: 0.50, max: 64 },
+    "pvp-key":              { name: "PvP Key",          desc: "One key for the PvP crate.",      price: 0.25, max: 64 },
+    "investment-key":       { name: "Investment Key",   desc: "One key for the Investment crate.", price: 1.50, max: 64 },
+    "spawner-key":          { name: "Spawner Key",      desc: "One key for the Spawner crate.",  price: 1.00, max: 64 }
+  };
+
+  const overlay = document.getElementById("checkout");
+  const countEl = document.getElementById("co-count");
+  const totalEl = document.getElementById("co-total");
+  const payEl = document.getElementById("co-pay");
+  const plusBtn = document.getElementById("co-plus");
+  const minusBtn = document.getElementById("co-minus");
+  let current = null;
+  let qty = 1;
+
+  const eur = (n) => "€" + n.toFixed(2);
+
+  function render() {
+    const total = Math.round(current.price * qty * 100) / 100;
+    countEl.textContent = qty;
+    totalEl.textContent = eur(total);
+    const label = qty + "x " + current.name;
+    payEl.href = "https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=" + PAYPAL_BUSINESS
+      + "&item_name=" + encodeURIComponent(label) + "&amount=" + total.toFixed(2) + "&currency_code=EUR";
+    minusBtn.disabled = qty <= 1;
+    plusBtn.disabled = qty >= current.max;
+  }
+
+  function open(id) {
+    current = ITEMS[id];
+    if (!current) return;
+    qty = 1;
+    document.getElementById("co-title").textContent = current.name;
+    document.getElementById("co-desc").textContent = current.desc;
+    document.getElementById("co-unit").textContent = eur(current.price);
+    document.getElementById("co-qty-row").style.display = current.max > 1 ? "flex" : "none";
+    overlay.classList.add("open");
+    render();
+  }
+
+  function close() {
+    overlay.classList.remove("open");
+  }
+
+  document.querySelectorAll("[data-item]").forEach((btn) => {
+    btn.addEventListener("click", () => open(btn.dataset.item));
+  });
+  plusBtn.addEventListener("click", () => { if (qty < current.max) { qty++; render(); } });
+  minusBtn.addEventListener("click", () => { if (qty > 1) { qty--; render(); } });
+  document.getElementById("co-cancel").addEventListener("click", close);
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+</script>
+</body>
+</html>
