@@ -85,6 +85,21 @@
   }
   .qty button:disabled { opacity: 0.35; cursor: default; }
   .qty span { min-width: 28px; text-align: center; font-weight: 600; }
+  .amount { margin: 12px 0; font-size: 14px; }
+  .amount label { color: var(--muted); display: block; margin-bottom: 8px; }
+  .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .presets button {
+    padding: 10px 0; border-radius: 8px; border: 1px solid #2c2c2c; background: transparent;
+    color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .presets button:hover, .presets button.active { border-color: #888; background: var(--pill); }
+  .field { display: flex; align-items: center; border: 1px solid #333; border-radius: 8px; padding: 0 12px; background: #0b0b0b; }
+  .field:focus-within { border-color: #888; }
+  .field input {
+    flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text);
+    font: inherit; font-size: 16px; padding: 10px 8px;
+  }
+  .error { color: #ff8a8a; font-size: 13px; margin: 8px 0 0; min-height: 20px; }
   .total {
     margin: 18px 0; padding: 14px 0 0; border-top: 1px solid var(--line);
     display: flex; justify-content: space-between; align-items: baseline;
@@ -100,6 +115,7 @@
     background: #ffc439; color: #000; font-weight: 700; padding: 12px; border-radius: 12px;
   }
   .pay:hover { background: #ffd35c; }
+  .pay:not([href]) { opacity: 0.4; cursor: not-allowed; }
   .cancel {
     width: 100%; margin-top: 10px; background: transparent; border: 0;
     color: var(--muted); font-family: inherit; font-size: 13px; cursor: pointer; padding: 8px;
@@ -220,8 +236,8 @@
     <div class="grid">
       <div class="card">
         <h3>Donate yuzo_x</h3>
-        <p class="kind">A donation to yuzo_x</p>
-        <button class="pill" data-item="donate-yuzo">€0.44<small>/ donation</small></button>
+        <p class="kind">You choose the amount</p>
+        <button class="pill" data-item="donate-yuzo">Choose amount</button>
       </div>
     </div>
   </section>
@@ -235,7 +251,18 @@
   <div class="dialog">
     <h3 id="co-title"></h3>
     <p class="desc" id="co-desc"></p>
-    <div class="row">
+    <div class="amount" id="co-amount-row">
+      <label for="co-amount">How much do you want to donate?</label>
+      <div class="presets" id="co-presets">
+        <button type="button" data-amount="1">€1</button>
+        <button type="button" data-amount="3">€3</button>
+        <button type="button" data-amount="5">€5</button>
+        <button type="button" data-amount="10">€10</button>
+      </div>
+      <div class="field"><span>€</span><input id="co-amount" type="text" inputmode="decimal" autocomplete="off" aria-describedby="co-error"></div>
+      <p class="error" id="co-error" role="alert"></p>
+    </div>
+    <div class="row" id="co-unit-row">
       <span class="label">Price each</span>
       <span id="co-unit"></span>
     </div>
@@ -251,7 +278,7 @@
       <span class="label">Total</span>
       <strong id="co-total"></strong>
     </div>
-    <div class="delivery">
+    <div class="delivery" id="co-delivery">
       <b>Delivery:</b> your item(s) arrive in game within <b>10 minutes</b> after payment. If it takes longer, you get <b>1 free key of the same type</b> for every full 10 minutes late.
     </div>
     <a class="pay" id="co-pay" href="#" target="_blank" rel="noopener">Pay with PayPal</a>
@@ -274,8 +301,12 @@
     "basalt-chestplate":    { name: "Basalt Chestplate", desc: "Basalt armor chestplate, Protection 10.", price: 1.50, max: 64 },
     "basalt-leggings":      { name: "Basalt Leggings",   desc: "Basalt armor leggings, Blast Protection 10.", price: 1.50, max: 64 },
     "basalt-boots":         { name: "Basalt Boots",      desc: "Basalt armor boots, Blast Protection 10.", price: 1.50, max: 64 },
-    "donate-yuzo":          { name: "Donate yuzo_x",     desc: "A donation to yuzo_x. Thank you!", price: 0.44, max: 64 }
+    "donate-yuzo":          { name: "Donate yuzo_x",     desc: "Thank you for supporting the server! A donation does not include any items.", price: 3.00, max: 1, donation: true }
   };
+
+  // Donations: the buyer picks the amount, in euro.
+  const DONATION_MIN = 1;
+  const DONATION_MAX = 500;
 
   const overlay = document.getElementById("checkout");
   const countEl = document.getElementById("co-count");
@@ -283,16 +314,34 @@
   const payEl = document.getElementById("co-pay");
   const plusBtn = document.getElementById("co-plus");
   const minusBtn = document.getElementById("co-minus");
+  const amountEl = document.getElementById("co-amount");
+  const errorEl = document.getElementById("co-error");
+  const presetBtns = document.querySelectorAll("#co-presets button");
   let current = null;
   let qty = 1;
 
   const eur = (n) => "€" + n.toFixed(2);
 
+  // "5", "5.50" and "5,50" are valid. Returns null for anything else or an amount outside the limits.
+  function donationAmount() {
+    const text = amountEl.value.trim().replace(",", ".");
+    if (!/^\d+(\.\d{1,2})?$/.test(text)) return null;
+    const value = Number(text);
+    return value >= DONATION_MIN && value <= DONATION_MAX ? value : null;
+  }
+
   function render() {
-    const total = Math.round(current.price * qty * 100) / 100;
+    const total = current.donation ? donationAmount() : Math.round(current.price * qty * 100) / 100;
+    presetBtns.forEach((btn) => btn.classList.toggle("active", Number(btn.dataset.amount) === total));
+    errorEl.textContent = total === null ? "Enter an amount from " + eur(DONATION_MIN) + " to " + eur(DONATION_MAX) + "." : "";
+    if (total === null) {
+      totalEl.textContent = "–";
+      payEl.removeAttribute("href");
+      return;
+    }
     countEl.textContent = qty;
     totalEl.textContent = eur(total);
-    const label = qty + "x " + current.name;
+    const label = current.donation ? current.name : qty + "x " + current.name;
     payEl.href = "https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=" + PAYPAL_BUSINESS
       + "&item_name=" + encodeURIComponent(label) + "&amount=" + total.toFixed(2) + "&currency_code=EUR";
     minusBtn.disabled = qty <= 1;
@@ -306,6 +355,10 @@
     document.getElementById("co-title").textContent = current.name;
     document.getElementById("co-desc").textContent = current.desc;
     document.getElementById("co-unit").textContent = eur(current.price);
+    document.getElementById("co-amount-row").style.display = current.donation ? "block" : "none";
+    document.getElementById("co-unit-row").style.display = current.donation ? "none" : "flex";
+    document.getElementById("co-delivery").style.display = current.donation ? "none" : "block";
+    if (current.donation) amountEl.value = current.price.toFixed(2);
     document.getElementById("co-qty-row").style.display = current.max > 1 ? "flex" : "none";
     overlay.classList.add("open");
     render();
@@ -320,6 +373,8 @@
   });
   plusBtn.addEventListener("click", () => { if (qty < current.max) { qty++; render(); } });
   minusBtn.addEventListener("click", () => { if (qty > 1) { qty--; render(); } });
+  amountEl.addEventListener("input", render);
+  presetBtns.forEach((btn) => btn.addEventListener("click", () => { amountEl.value = Number(btn.dataset.amount).toFixed(2); render(); }));
   document.getElementById("co-cancel").addEventListener("click", close);
   overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
